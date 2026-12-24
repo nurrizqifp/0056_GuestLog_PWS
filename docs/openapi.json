@@ -1,0 +1,730 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "GuestLog PWS REST API",
+    "version": "1.0.0",
+    "description": "REST API GuestLog untuk manajemen acara pernikahan, kategori, pengguna, kehadiran tamu, verifikasi, autentikasi JWT (access & refresh token), RBAC (PANITIA & MEMPELAI), dan AI Chatbot berbasis OpenRouter. Tampilan Chatbot Web UI tersedia di /chat."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server aktif (localhost atau Vercel)"
+    }
+  ],
+  "tags": [
+    { "name": "Authentication", "description": "Register, login, refresh token, logout, dan profil aktif" },
+    { "name": "Public", "description": "Endpoint publik tanpa login" },
+    { "name": "Kategori", "description": "CRUDS kategori acara" },
+    { "name": "Users", "description": "CRUDS pengguna (khusus PANITIA)" },
+    { "name": "Acara", "description": "CRUDS acara pernikahan" },
+    { "name": "Kehadiran", "description": "CRUDS kehadiran tamu dan verifikasi" },
+    { "name": "Chatbot", "description": "Integrasi AI Chatbot OpenRouter" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Masukkan accessToken saja tanpa awalan 'Bearer '."
+      }
+    },
+    "schemas": {
+      "Message": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Admin Panitia" },
+          "email": { "type": "string", "format": "email", "example": "panitia@guestlog.id" },
+          "role": { "type": "string", "enum": ["PANITIA", "MEMPELAI"] },
+          "status": { "type": "string", "enum": ["AKTIF", "NONAKTIF"] },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["nama", "email", "password"],
+        "properties": {
+          "nama": { "type": "string", "example": "Budi Santoso" },
+          "email": { "type": "string", "format": "email", "example": "budi@example.com" },
+          "password": { "type": "string", "minLength": 6, "example": "Rahasia123" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "panitia@guestlog.id" },
+          "password": { "type": "string", "example": "Panitia123!" }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "accessToken": { "type": "string" },
+          "refreshToken": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refreshToken"],
+        "properties": {
+          "refreshToken": { "type": "string" }
+        }
+      },
+      "UserCreateRequest": {
+        "type": "object",
+        "required": ["nama", "email", "password"],
+        "properties": {
+          "nama": { "type": "string", "example": "Ani Wijaya" },
+          "email": { "type": "string", "format": "email", "example": "ani@example.com" },
+          "password": { "type": "string", "minLength": 6, "example": "Rahasia123" },
+          "role": { "type": "string", "enum": ["PANITIA", "MEMPELAI"], "default": "MEMPELAI" },
+          "status": { "type": "string", "enum": ["AKTIF", "NONAKTIF"], "default": "AKTIF" }
+        }
+      },
+      "UserUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "nama": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 6 },
+          "role": { "type": "string", "enum": ["PANITIA", "MEMPELAI"] },
+          "status": { "type": "string", "enum": ["AKTIF", "NONAKTIF"] }
+        }
+      },
+      "Kategori": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama_kategori": { "type": "string", "example": "Resepsi" },
+          "deskripsi": { "type": "string", "nullable": true }
+        }
+      },
+      "KategoriRequest": {
+        "type": "object",
+        "required": ["nama_kategori"],
+        "properties": {
+          "nama_kategori": { "type": "string", "example": "Akad Nikah" },
+          "deskripsi": { "type": "string", "example": "Prosesi akad nikah pagi hari" }
+        }
+      },
+      "Acara": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "kategori_id": { "type": "integer", "example": 1 },
+          "mempelai_id": { "type": "integer", "example": 2 },
+          "nama_acara": { "type": "string", "example": "Resepsi Budi & Ani" },
+          "nama_mempelai": { "type": "string", "example": "Budi Santoso & Ani Wijaya" },
+          "tanggal": { "type": "string", "format": "date", "example": "2027-01-15" },
+          "waktu": { "type": "string", "example": "10:00" },
+          "lokasi": { "type": "string", "example": "Gedung Serbaguna" },
+          "alamat": { "type": "string", "nullable": true },
+          "deskripsi": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["AKTIF", "ARSIP"] }
+        }
+      },
+      "AcaraRequest": {
+        "type": "object",
+        "required": ["kategori_id", "mempelai_id", "nama_acara", "nama_mempelai", "tanggal", "waktu", "lokasi"],
+        "properties": {
+          "kategori_id": { "type": "integer", "example": 1 },
+          "mempelai_id": { "type": "integer", "example": 2 },
+          "nama_acara": { "type": "string", "example": "Resepsi Budi & Ani" },
+          "nama_mempelai": { "type": "string", "example": "Budi Santoso & Ani Wijaya" },
+          "tanggal": { "type": "string", "format": "date", "example": "2027-01-15" },
+          "waktu": { "type": "string", "example": "10:00" },
+          "lokasi": { "type": "string", "example": "Gedung Serbaguna" },
+          "alamat": { "type": "string", "example": "Jl. Merdeka No. 1" },
+          "deskripsi": { "type": "string" },
+          "status": { "type": "string", "enum": ["AKTIF", "ARSIP"], "default": "AKTIF" }
+        }
+      },
+      "AcaraUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "kategori_id": { "type": "integer" },
+          "mempelai_id": { "type": "integer" },
+          "nama_acara": { "type": "string" },
+          "nama_mempelai": { "type": "string" },
+          "tanggal": { "type": "string", "format": "date" },
+          "waktu": { "type": "string" },
+          "lokasi": { "type": "string" },
+          "alamat": { "type": "string" },
+          "deskripsi": { "type": "string" },
+          "status": { "type": "string", "enum": ["AKTIF", "ARSIP"] }
+        }
+      },
+      "Kehadiran": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "acara_id": { "type": "integer", "example": 1 },
+          "verified_by": { "type": "integer", "nullable": true },
+          "nama_tamu": { "type": "string", "example": "Rina Kurnia" },
+          "status_hadir": { "type": "string", "enum": ["HADIR", "TIDAK_HADIR"] },
+          "jumlah_orang": { "type": "integer", "example": 2 },
+          "status_verifikasi": { "type": "string", "enum": ["MENUNGGU", "TERVERIFIKASI", "DITOLAK"] },
+          "alasan": { "type": "string", "nullable": true },
+          "bukti_url": { "type": "string", "nullable": true },
+          "ucapan": { "type": "string", "nullable": true },
+          "verified_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "KehadiranCreateRequest": {
+        "type": "object",
+        "required": ["acara_id", "nama_tamu", "status_hadir"],
+        "properties": {
+          "acara_id": { "type": "integer", "example": 1 },
+          "nama_tamu": { "type": "string", "minLength": 3, "maxLength": 60, "example": "Rina Kurnia" },
+          "status_hadir": { "type": "string", "enum": ["HADIR", "TIDAK_HADIR"] },
+          "jumlah_orang": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1 },
+          "alasan": { "type": "string" },
+          "bukti_url": { "type": "string" },
+          "ucapan": { "type": "string", "example": "Selamat menempuh hidup baru!" }
+        }
+      },
+      "KehadiranUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "nama_tamu": { "type": "string" },
+          "status_hadir": { "type": "string", "enum": ["HADIR", "TIDAK_HADIR"] },
+          "jumlah_orang": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "status_verifikasi": { "type": "string", "enum": ["MENUNGGU", "TERVERIFIKASI", "DITOLAK"] },
+          "alasan": { "type": "string" },
+          "bukti_url": { "type": "string" },
+          "ucapan": { "type": "string" }
+        }
+      },
+      "ChatHistoryItem": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": { "type": "string", "enum": ["user", "assistant"] },
+          "content": { "type": "string" }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "example": "Apa saja acara pernikahan aktif saat ini?" },
+          "acara_id": { "type": "integer", "nullable": true, "example": 1 },
+          "history": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChatHistoryItem" }
+          }
+        }
+      },
+      "ChatResponse": {
+        "type": "object",
+        "properties": {
+          "reply": { "type": "string" },
+          "acara_id": { "type": "integer", "nullable": true }
+        }
+      },
+      "ChatbotStatusResponse": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Registrasi akun MEMPELAI baru",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Registrasi berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "409": { "description": "Email sudah terdaftar", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login dan dapatkan accessToken + refreshToken",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
+          "400": { "description": "Email atau password kosong", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "description": "Kredensial salah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "403": { "description": "Akun nonaktif", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Rotasi refreshToken dan terbitkan accessToken baru",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RefreshRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token berhasil diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
+          "400": { "description": "refreshToken wajib diisi", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "401": { "description": "Refresh token tidak valid atau kedaluwarsa", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Logout dan cabut refreshToken",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RefreshRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Logout berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "400": { "description": "refreshToken wajib diisi", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Profil pengguna yang sedang login",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Data profil pengguna" },
+          "401": { "description": "Tidak terautentikasi", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    },
+    "/public/acara": {
+      "get": {
+        "tags": ["Public"],
+        "summary": "Daftar acara pernikahan berstatus AKTIF (pencarian publik)",
+        "security": [],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Kata kunci nama acara, mempelai, atau lokasi" },
+          { "name": "kategori_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "tanggal", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar acara aktif" }
+        }
+      }
+    },
+    "/kategori": {
+      "get": {
+        "tags": ["Kategori"],
+        "summary": "Daftar dan pencarian kategori acara",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar kategori" },
+          "401": { "description": "Tidak terautentikasi" }
+        }
+      },
+      "post": {
+        "tags": ["Kategori"],
+        "summary": "Tambah kategori acara (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/KategoriRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Kategori berhasil dibuat" },
+          "400": { "description": "Validasi gagal" },
+          "403": { "description": "Khusus PANITIA" },
+          "409": { "description": "Kategori sudah ada" }
+        }
+      }
+    },
+    "/kategori/{id}": {
+      "get": {
+        "tags": ["Kategori"],
+        "summary": "Detail kategori acara",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail kategori", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Kategori" } } } },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Kategori"],
+        "summary": "Perbarui kategori acara (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/KategoriRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Kategori diperbarui" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Kategori"],
+        "summary": "Hapus kategori acara (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Kategori dihapus" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" },
+          "409": { "description": "Kategori masih digunakan acara" }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Daftar dan pencarian pengguna (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["PANITIA", "MEMPELAI"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["AKTIF", "NONAKTIF"] } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar pengguna" },
+          "403": { "description": "Khusus PANITIA" }
+        }
+      },
+      "post": {
+        "tags": ["Users"],
+        "summary": "Tambah pengguna baru (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Pengguna dibuat" },
+          "403": { "description": "Khusus PANITIA" },
+          "409": { "description": "Email sudah terdaftar" }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Detail pengguna (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail pengguna" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Users"],
+        "summary": "Perbarui pengguna (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Pengguna diperbarui" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Hapus pengguna (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Pengguna dihapus" },
+          "400": { "description": "Tidak dapat menghapus akun sendiri" },
+          "403": { "description": "Khusus PANITIA" },
+          "409": { "description": "Pengguna masih terhubung dengan acara" }
+        }
+      }
+    },
+    "/acara": {
+      "get": {
+        "tags": ["Acara"],
+        "summary": "Daftar dan pencarian acara (MEMPELAI hanya miliknya)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["AKTIF", "ARSIP"] } },
+          { "name": "kategori_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "tanggal", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar acara" }
+        }
+      },
+      "post": {
+        "tags": ["Acara"],
+        "summary": "Tambah acara pernikahan (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AcaraRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Acara dibuat" },
+          "403": { "description": "Khusus PANITIA" }
+        }
+      }
+    },
+    "/acara/{id}": {
+      "get": {
+        "tags": ["Acara"],
+        "summary": "Detail acara pernikahan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail acara", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Acara" } } } },
+          "403": { "description": "Tidak memiliki akses" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Acara"],
+        "summary": "Perbarui acara pernikahan (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AcaraUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Acara diperbarui" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Acara"],
+        "summary": "Hapus acara atau arsipkan jika sudah ada kehadiran (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Acara dihapus atau diarsipkan" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      }
+    },
+    "/kehadiran/kode/{kode}": {
+      "get": {
+        "tags": ["Kehadiran"],
+        "summary": "Cek status kehadiran tamu berdasarkan kode konfirmasi",
+        "security": [],
+        "parameters": [
+          { "name": "kode", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Data kehadiran ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Kehadiran" } } } },
+          "404": { "description": "Kode tidak ditemukan" }
+        }
+      }
+    },
+    "/kehadiran": {
+      "get": {
+        "tags": ["Kehadiran"],
+        "summary": "Daftar dan pencarian kehadiran tamu",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "acara_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "status_hadir", "in": "query", "schema": { "type": "string", "enum": ["HADIR", "TIDAK_HADIR"] } },
+          { "name": "status_verifikasi", "in": "query", "schema": { "type": "string", "enum": ["MENUNGGU", "TERVERIFIKASI", "DITOLAK"] } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar kehadiran" }
+        }
+      },
+      "post": {
+        "tags": ["Kehadiran"],
+        "summary": "Kirim konfirmasi kehadiran tamu (publik)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/KehadiranCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Konfirmasi terkirim beserta kode_konfirmasi" },
+          "400": { "description": "Validasi gagal" },
+          "404": { "description": "Acara tidak ditemukan" },
+          "409": { "description": "Acara sudah diarsipkan" }
+        }
+      }
+    },
+    "/kehadiran/{id}": {
+      "get": {
+        "tags": ["Kehadiran"],
+        "summary": "Detail data kehadiran",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail kehadiran" },
+          "403": { "description": "Tidak memiliki akses" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Kehadiran"],
+        "summary": "Perbarui atau verifikasi kehadiran tamu (PANITIA)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/KehadiranUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Data kehadiran diperbarui" },
+          "403": { "description": "Khusus PANITIA" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Kehadiran"],
+        "summary": "Hapus data kehadiran",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Data kehadiran dihapus" },
+          "403": { "description": "Tidak memiliki akses" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      }
+    },
+    "/chatbot/status": {
+      "get": {
+        "tags": ["Chatbot"],
+        "summary": "Cek ketersediaan layanan asisten chatbot",
+        "security": [],
+        "responses": {
+          "200": { "description": "Status ketersediaan asisten", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatbotStatusResponse" } } } }
+        }
+      }
+    },
+    "/chatbot": {
+      "post": {
+        "tags": ["Chatbot"],
+        "summary": "Kirim pesan ke asisten GuestLog dengan konteks acara aktif",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChatRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Balasan dari asisten GuestLog", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatResponse" } } } },
+          "400": { "description": "Pesan kosong atau parameter tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "429": { "description": "Layanan asisten sedang sibuk", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "502": { "description": "Asisten belum dapat memproses pertanyaan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } },
+          "503": { "description": "Asisten sedang tidak tersedia", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Message" } } } }
+        }
+      }
+    }
+  }
+}
