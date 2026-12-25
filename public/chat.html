@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GuestLog AI — Asisten Buku Tamu Pernikahan</title>
+  <link rel="icon" type="image/png" href="/assets/img_guestlog_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/chat.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/assets/img_guestlog_logo.png" alt="Logo GuestLog" class="brand-logo">
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title">GuestLog</span>
+            <span class="ai-badge">AI</span>
+          </div>
+          <div class="brand-subtitle">Buku tamu pernikahan</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="status-pill status-checking" id="statusPill" title="Status asisten">
+          <span class="status-dot"></span>
+          <span id="statusText">Menghubungkan…</span>
+        </div>
+        <button type="button" class="btn btn-soft" id="newChatBtn">Chat Baru</button>
+      </div>
+    </header>
+
+    <section class="context-bar" aria-label="Konteks acara">
+      <div class="context-icon" aria-hidden="true">
+        <img src="/assets/ill_wedding_rings.png" alt="" class="context-rings">
+      </div>
+      <div class="context-main">
+        <div class="context-field">
+          <label for="acaraSelect">Acara</label>
+          <select id="acaraSelect">
+            <option value="">Semua Acara Aktif (Umum)</option>
+          </select>
+        </div>
+        <div class="event-summary" id="eventSummary">
+          Pilih acara untuk memberi konteks tanggal, lokasi, dan status konfirmasi ke asisten AI.
+        </div>
+      </div>
+    </section>
+
+    <main class="chat-panel">
+      <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Percakapan chatbot">
+        <div class="welcome" id="welcomeState">
+          <div class="welcome-art">
+            <img src="/assets/ill_wedding_invitation.png" alt="Ilustrasi undangan pernikahan GuestLog" class="welcome-ill">
+          </div>
+          <span class="welcome-eyebrow">Asisten Buku Tamu Digital</span>
+          <h1>Tanya apa saja seputar GuestLog</h1>
+          <p>
+            Cari jadwal &amp; lokasi acara aktif, pahami cara konfirmasi kehadiran, cek penggunaan kode konfirmasi, atau minta bantuan menyusun ucapan pernikahan yang hangat.
+          </p>
+          <div class="quick-prompts" id="quickPrompts">
+            <button type="button" class="prompt-chip chip-violet" data-prompt="Apa saja acara pernikahan aktif yang tersedia saat ini?">
+              <span class="chip-dot"></span>
+              Jadwal acara aktif
+            </button>
+            <button type="button" class="prompt-chip chip-yellow" data-prompt="Bagaimana cara tamu mengisi konfirmasi kehadiran di GuestLog?">
+              <span class="chip-dot"></span>
+              Cara konfirmasi hadir
+            </button>
+            <button type="button" class="prompt-chip chip-pink" data-prompt="Bagaimana cara mengecek status kehadiran menggunakan kode konfirmasi 8 karakter?">
+              <span class="chip-dot"></span>
+              Cek kode konfirmasi
+            </button>
+            <button type="button" class="prompt-chip chip-mint" data-prompt="Buatkan 3 pilihan ucapan pernikahan yang hangat dan singkat dalam Bahasa Indonesia.">
+              <span class="chip-dot"></span>
+              Inspirasi ucapan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="notice" id="noticeBanner" hidden></div>
+
+      <form class="composer" id="chatForm">
+        <textarea
+          id="messageInput"
+          rows="1"
+          maxlength="1000"
+          placeholder="Tulis pertanyaan Anda… (Enter kirim, Shift+Enter baris baru)"
+          aria-label="Pesan untuk chatbot"
+        ></textarea>
+        <button type="submit" class="btn btn-primary" id="sendBtn" aria-label="Kirim pesan">
+          <span>Kirim</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+      <div class="composer-meta">
+        <span>Informasi acara mengikuti data GuestLog terkini.</span>
+        <span>Jangan bagikan data pribadi sensitif di percakapan.</span>
+      </div>
+    </main>
+  </div>
+
+  <script src="/assets/chat.js" defer></script>
+</body>
+</html>
